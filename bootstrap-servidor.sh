@@ -24,7 +24,7 @@
 set -Eeuo pipefail
 
 # ---------- Configuração (sobrescreva via variáveis de ambiente) -------------
-SERVER_HOSTNAME="${SERVER_HOSTNAME:-}"          # vazio = mantém o da instalação
+SERVER_HOSTNAME="${SERVER_HOSTNAME:-xeon}"      # nome fixo no Tailscale (MagicDNS): ssh xeon
 TARGET_USER="${TARGET_USER:-${SUDO_USER:-}}"     # usuário que vai programar
 GH_USER="${GH_USER:-}"                           # importa chaves de github.com/<user>.keys
 TS_AUTHKEY="${TS_AUTHKEY:-}"                     # auth key do Tailscale (vazio = login por link/QR)
@@ -108,11 +108,14 @@ fi
 
 if tailscale ip -4 >/dev/null 2>&1; then
   ok "Tailscale já conectado"
+  if [[ -n "$SERVER_HOSTNAME" ]]; then
+    tailscale set --hostname="$SERVER_HOSTNAME" || true
+  fi
   if [[ -n "$TS_ADVERTISE_ROUTES" ]]; then
     tailscale set --advertise-routes="$TS_ADVERTISE_ROUTES"
   fi
 else
-  TS_ARGS=(--hostname="$(hostname)")
+  TS_ARGS=(--hostname="${SERVER_HOSTNAME:-$(hostname)}")
   [[ -n "$TS_ADVERTISE_ROUTES" ]] && TS_ARGS+=(--advertise-routes="$TS_ADVERTISE_ROUTES")
   if [[ -n "$TS_AUTHKEY" ]]; then
     tailscale up --authkey="$TS_AUTHKEY" "${TS_ARGS[@]}"
@@ -135,12 +138,12 @@ TS_IP="$(tailscale ip -4 2>/dev/null | head -n1 || true)"
 cat <<EOF
 
   ###################################################################
-     ACESSO REMOTO OK
+     ACESSO REMOTO OK  —  nome fixo: ${SERVER_HOSTNAME:-$(hostname)}
      IP Tailscale: ${TS_IP:-?}
      IP local:     $(lan_ips)
 
-     Roberto: tire uma foto desta tela e mande no WhatsApp.
-     O resto continua sozinho (uns 10-15 min). Pode deixar rodando.
+     Roberto: não precisa mandar nada. O resto continua sozinho
+     (uns 10-15 min). Pode deixar rodando.
   ###################################################################
 
 EOF
